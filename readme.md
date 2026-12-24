@@ -1,116 +1,95 @@
-# Kalman-Filtered Trend Trader: A Deep Reinforcement Learning Agent for Portfolio Optimization
+# Kalman-Filtered Trend Trader: Deep RL Portfolio Optimization
+
+A quantitative finance and deep reinforcement learning project exploring risk-aware, multi-asset portfolio optimization. The project combines **state-space modeling (Kalman Filtering)** for extracting time-varying momentum signals with a **Deep Q-Network (DQN)** agent trained in a custom trading environment that accounts for transaction costs and volatility.
 
 ---
 
-## Overview
+## Project Highlights
 
-This repository documents the work completed during the WiDS 2025 project. The project progresses from foundational concepts in statistical learning to time-series modeling and finally to reinforcement learning–based portfolio optimization. Each week builds incrementally toward designing a risk-aware trading and allocation strategy for financial markets.
+- **Multi-Asset Universe (2015–2024):** Dynamic allocation across **Bitcoin (`BTC-USD`)**, **Nifty 50 (`^NSEI`)**, **Gold Futures (`GC=F`)**, and **Cash (`^IRX`)**.
+- **Kalman Filter Feature Engineering:** Estimates time-varying intercept ($\alpha_t$) and momentum ($\beta_t$) signals along with prediction errors, combined with 20-day rolling volatility and 60-day Rate of Change (`roc_60`).
+- **Custom RL Portfolio Environment:** Simulates daily rebalancing decisions with explicit transaction cost modeling, trade validation checks, volatility-adjusted rewards, and defensive cash-allocation penalties.
+- **Deep Q-Network (DQN) Agent:** Built in **PyTorch** with a fully connected neural network (`16 -> 64 -> 64 -> 13`), experience replay buffer, target network stabilization, and $\epsilon$-greedy exploration.
+- **Benchmarking & Evaluation:** Evaluates out-of-sample test performance against a **Nifty 50 buy-and-hold** benchmark using total return, annualized return, annualized volatility, **Sharpe ratio**, and maximum drawdown.
 
 ---
-## Setup
 
-The project dependencies are listed in `requirements.txt`. To recreate the Python environment, run:
+## Repository Structure
 
-```bash
-python3 -m venv mlenv
-source mlenv/bin/activate
-pip install -r requirements.txt
+```text
+.
+├── Final Project/
+│   ├── Assets_2015_2024.csv       # Historical daily close prices (BTC, Nifty 50, Gold, IRX)
+│   ├── pro.py                     # End-to-end Kalman + DQN portfolio optimization pipeline
+│   └── WiDS_25_Final_Assignment.pdf
+├── Week 1/                        # Statistical learning, OLS diagnostics & fairness/SHAP study
+│   ├── Q1/                        # Regression diagnostics & linear regression dataset
+│   ├── Q2/                        # Salary prediction fairness analysis & SHAP plots
+│   └── Q3/                        # Deep neural network experiments
+├── Week 2/                        # MSFT time-series modeling & Kalman-filtered signals
+│   └── final.py
+├── Week 3/                        # Reinforcement learning foundations (Q-Learning & DQN)
+│   ├── task2.py
+│   └── task3.py
+├── requirements.txt               # Python dependencies
+└── readme.md
 ```
----
-
-## Week 1: Statistical Learning & Bias Analysis
-
-**Key Topics**
-
-* Multiple Linear Regression and OLS derivation  
-* Assumptions: linearity, independence, homoscedasticity, normality, multicollinearity  
-* Bias–Variance decomposition  
-
-**Implementation & Analysis**
-
-* Residuals vs Fitted plots and Q–Q plots for diagnostics  
-* Leverage and Cook’s Distance for influential points  
-* Empirical study of multicollinearity and variance inflation  
-
-**Fairness Case Study (Salary Prediction)**
-
-* Data preprocessing with imputation and one-hot encoding  
-* Gender-stratified train–test split  
-* Fairness metrics: MAE by group, Demographic Parity, Equal Opportunity, Disparate Impact  
-* SHAP analysis showing bias linked to gender and education  
 
 ---
 
-## Week 2: Time-Series Modeling & Trading Strategy
+## Progression & Methodology
 
-**Problem Setup**
+### Phase 1: Statistical Learning & Model Diagnostics (`Week 1/`)
+- Multiple Linear Regression and OLS foundations, residual diagnostics (Q–Q plots, leverage, Cook's Distance), and multicollinearity analysis.
+- Fairness case study on salary prediction evaluating MAE by group, Demographic Parity, Equal Opportunity, Disparate Impact, and SHAP feature attributions.
 
-* Asset: MSFT daily prices (2015–2024)  
-* Objective: predict next-day price movement and generate trading signals  
+### Phase 2: Time-Series Modeling & Kalman Signals (`Week 2/`)
+- Feature engineering on **MSFT** daily prices (2015–2024): 20/60-day moving averages, rolling volatility, momentum spread, volume ratios, and 60-day ROC.
+- State-space **Kalman Filter** (`pykalman`) estimating time-varying momentum ($\beta_t$) and prediction errors for next-day return prediction and Long/Short/Neutral signal generation with 0.1% transaction costs.
 
-**Feature Engineering**
+### Phase 3: Reinforcement Learning Foundations (`Week 3/`)
+- Implemented **Tabular Q-Learning** and **Deep Q-Networks (DQN)** on Gymnasium's `MountainCar-v0` environment.
+- Explored experience replay, target networks, $\epsilon$-greedy exploration decay, reward sparsity, and stability trade-offs in continuous state spaces.
 
-* Moving averages (20d, 60d), volatility, momentum spread  
-* 60-day Rate of Change (roc_60) for regime stability  
-
-**Kalman Filter**
-
-* State-space model to estimate time-varying momentum (βₜ)  
-* Kalman states and prediction errors used as ML features  
-
-**Machine Learning & Trading Logic**
-
-* Linear regression to predict next-day price ratio (Pₜ₊₁ / Pₜ)  
-* Signals: Long / Short / Neutral using a threshold ε (0.002)  
-* Transaction costs modeled (0.1%)  
-
----
-
-## Week 3: Reinforcement Learning Foundations
-
-**Core Concepts**
-
-* Markov Decision Processes (states, actions, rewards, transitions)  
-* Exploration vs exploitation using ε-greedy policies  
-* Limitations of tabular methods in continuous state spaces  
-
-**Deep Reinforcement Learning**
-
-* Introduction to Deep Q-Networks (DQN)  
-* Experience replay and target networks for training stability  
-* Empirical observation of reward sparsity and learning instability  
-
-This week focuses on understanding how sequential decision-making differs from supervised
-learning and highlights the importance of reward design and environment modeling.
+### Phase 4: Multi-Asset Portfolio Optimization (`Final Project/`)
+- **State Space (16 features):** Standardized per-asset Kalman $\beta$, Kalman prediction error, 20-day rolling volatility, and 60-day ROC across all 4 assets (80/20 chronological train–test split).
+- **Action Space (13 discrete actions):** Hold or rebalance 10% of portfolio value between any pair of assets.
+- **Reward Design:** Daily portfolio return minus an annealed volatility penalty, transaction costs deducted in cash, validation penalties for invalid trades, and a cash-hoarding ("boredom") penalty to encourage active allocation.
+- **Outputs:** Prints side-by-side metric comparison against Nifty 50 buy-and-hold and generates:
+  - `Comparison_vol0.9.png` — Portfolio value curve vs. Nifty 50 buy-and-hold
+  - `Assets_vol0.9.png` — Stacked area chart of dynamic asset weights over the test period
 
 ---
 
-## Week 4: Final Project – Multi-Asset Portfolio Optimization
+## Setup & Usage
 
-**Problem Setup**
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Purna-Chandra-4706/WiDS-25-Kalman-Filter-RL-Agent.git
+   cd WiDS-25-Kalman-Filter-RL-Agent
+   ```
 
-* Assets: Bitcoin, Nifty 50, Gold (via futures), and Cash  
-* Objective: learn a dynamic portfolio allocation strategy under transaction costs  
+2. **Create a virtual environment and install dependencies**
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate      # On Windows: venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
 
-**Strategy Design**
-
-* Kalman filtering used to extract time-varying momentum signals for each asset  
-* Reinforcement learning agent trained to rebalance the portfolio based on market state  
-* Cash modeled as a flat, risk-free asset for defensive allocation  
-
-**Evaluation**
-
-* Comparison against Nifty 50 buy-and-hold benchmark  
-* Metrics: total return, annualized return, volatility, Sharpe ratio, and maximum drawdown  
-* Emphasis on risk-adjusted performance rather than raw returns  
+3. **Run the main portfolio optimization pipeline**
+   ```bash
+   cd "Final Project"
+   python pro.py
+   ```
+   *(The historical dataset `Assets_2015_2024.csv` is already included; to re-download fresh data from Yahoo Finance, uncomment the `yfinance` download block at the top of `pro.py`.)*
 
 ---
-## Summary
 
-* Week 1 established foundations in regression, diagnostics, and fairness analysis  
-* Week 2 introduced time-series modeling and Kalman-filtered trading signals  
-* Week 3 developed reinforcement learning fundamentals and exposed common failure modes  
-* Week 4 integrated Kalman filtering with Deep Reinforcement Learning for portfolio optimization  
+## Tech Stack
 
-Together, these stages demonstrate a progression from statistical learning to sequential,
-risk-aware decision-making in financial markets.
+- **Language:** Python
+- **Deep Learning:** PyTorch
+- **State-Space / Stats:** `pykalman`, SciPy, scikit-learn
+- **Data & Finance:** Pandas, NumPy, `yfinance`
+- **Visualization:** Matplotlib, Seaborn
+- **RL Environment:** Gymnasium
